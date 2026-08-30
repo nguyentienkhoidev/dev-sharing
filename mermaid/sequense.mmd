@@ -1,0 +1,47 @@
+sequenceDiagram
+    autonumber
+    actor User as TuNK (Browser / User)
+    participant Client as app.diagrams.net (Web App)
+    participant GoogleAuth as Google Auth Server (OAuth2)
+    participant GoogleDrive as Google Drive API / Storage
+
+    %% Giai đoạn 1: Khởi tạo & Chưa Authenticate
+    rect rgb(30, 41, 59)
+        note over User, Client: Giai đoạn 1: Mở app & Chưa cấp quyền
+        User->>Client: 1. Truy cập app.diagrams.net & chọn "Open from Google Drive"
+        Client->>Client: 2. Kiểm tra token (Chưa có Access Token)
+        Client-->>User: 3. Chuyển hướng (Redirect) sang trang đăng nhập Google
+    end
+
+    %% Giai đoạn 2: Xác thực & Cấp quyền OAuth 2.0
+    rect rgb(15, 76, 129)
+        note over User, GoogleAuth: Giai đoạn 2: Xác thực & Ủy quyền (OAuth 2.0 Flow)
+        User->>GoogleAuth: 4. Nhập email/password & xác thực 2FA
+        GoogleAuth-->>User: 5. Hiển thị màn hình Consent: "Cho phép diagrams.net truy cập Google Drive?"
+        User->>GoogleAuth: 6. Bấm "Cho phép" (Allow / Grant Permission)
+        GoogleAuth-->>User: 7. Redirect về diagrams.net kèm Authorization Code (?code=XYZ)
+        User->>Client: 8. Trình duyệt gửi Authorization Code về cho diagrams.net
+        Client->>GoogleAuth: 9. Gửi Authorization Code + Client Secret để đổi token
+        GoogleAuth-->>Client: 10. Trả về Access Token (kèm Refresh Token)
+    end
+
+    %% Giai đoạn 3: Chọn & Tải file về chỉnh sửa
+    rect rgb(20, 83, 45)
+        note over User, GoogleDrive: Giai đoạn 3: Đọc file & Chỉnh sửa
+        Client->>GoogleDrive: 11. Gọi API lấy danh sách file (Header: Bearer Access_Token)
+        GoogleDrive-->>Client: 12. Trả về danh sách file Drive của TuNK
+        Client-->>User: 13. Hiển thị bảng chọn file (Google Picker)
+        User->>Client: 14. Chọn mở file "Microservice.drawio"
+        Client->>GoogleDrive: 15. GET /files/{fileId}?alt=media (Bearer Access_Token)
+        GoogleDrive-->>Client: 16. Trả về nội dung XML sơ đồ
+        Client-->>User: 17. Hiển thị sơ đồ lên Canvas cho TuNK chỉnh sửa
+    end
+
+    %% Giai đoạn 4: Lưu thay đổi
+    rect rgb(88, 28, 135)
+        note over User, GoogleDrive: Giai đoạn 4: Lưu thay đổi lên Drive
+        User->>Client: 18. Thêm/sửa các component và bấm "Save" (hoặc Auto-save)
+        Client->>GoogleDrive: 19. PATCH /upload/drive/v3/files/{fileId} (Bearer Access_Token + Data mới)
+        GoogleDrive-->>Client: 20. Phản hồi lưu thành công (HTTP 200 OK)
+        Client-->>User: 21. Báo trạng thái: "All changes saved in Drive"
+    end

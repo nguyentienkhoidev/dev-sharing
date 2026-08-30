@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant FE as Frontend (React/Vue)
+    participant BE as Backend (Spring Boot API)
+    participant DB as Database / Redis
+
+    %% Bước 1: Login
+    User->>FE: 1. Nhập username & password
+    FE->>BE: 2. POST /api/v1/auth/login
+    BE->>DB: 3. Kiểm tra user hợp lệ
+    BE->>BE: 4. Sinh Access Token (15p) & Refresh Token (7 ngày)
+    BE->>DB: 5. Lưu Refresh Token vào DB/Redis
+    BE-->>FE: 6. Trả Access Token (JSON Body) + Set Refresh Token vào (HttpOnly Cookie)
+    FE->>FE: 7. Lưu Access Token vào RAM (State)
+
+    %% Bước 2: Gọi API bình thường
+    FE->>BE: 8. Gọi API lấy dữ liệu (Header: Bearer Access_Token)
+    BE-->>FE: 9. Trả dữ liệu (HTTP 200 OK)
+
+    %% Bước 3: Khi Access Token hết hạn
+    Note over FE, BE: Sau 15 phút, Access Token hết hạn
+    FE->>BE: 10. Gọi API -> Nhận lỗi 401 Unauthorized
+    FE->>BE: 11. Tự động gọi POST /api/v1/auth/refresh-token (Trình duyệt tự đính kèm HttpOnly Cookie)
+    BE->>DB: 12. Kiểm tra Refresh Token trong DB còn hạn/chưa bị thu hồi?
+    BE->>BE: 13. Sinh Access Token mới (15 phút)
+    BE-->>FE: 14. Trả Access Token mới về
+    FE->>FE: 15. Cập nhật Access Token trong RAM và gọi lại API bị lỗi ở bước 10

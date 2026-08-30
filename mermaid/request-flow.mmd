@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    actor User as TuNK (Browser)
+    participant Client as app.diagrams.net (Web Server)
+    participant AuthServer as Google Auth Server
+    participant ResourceServer as Google Drive (Resource Server)
+
+    Note over User, AuthServer: GIAI ĐOẠN 1: XIN AUTHORIZATION CODE
+    User->>Client: 1. Click "Kết nối Google Drive"
+    Client-->>User: 2. Redirect (HTTP 302) sang trang Auth Server (Request 1)
+    User->>AuthServer: 3. Đăng nhập & Bấm "Đồng ý" cấp quyền (Consent)
+    AuthServer-->>User: 4. Redirect (HTTP 302) về Client kèm ?code=AUTH_CODE (Response 1)
+    User->>Client: 5. Trình duyệt chuyển hướng về Client kèm ?code=AUTH_CODE
+
+    Note over Client, AuthServer: GIAI ĐOẠN 2: ĐỔI CODE LẤY TOKEN
+    Client->>AuthServer: 6. Gửi POST /token đổi Code lấy Access Token (Request 2)
+    AuthServer-->>Client: 7. Trả về Access Token + Refresh Token (Response 2)
+
+    Note over Client, ResourceServer: GIAI ĐOẠN 3: TRUY CẬP DỮ LIỆU FILE
+    Client->>ResourceServer: 8. Gọi GET /files/{id} kèm Bearer Token (Request 3)
+    ResourceServer-->>Client: 9. Trả về nội dung file sơ đồ (Response 3)
+    Client-->>User: 10. Hiển thị sơ đồ lên màn hình
+
+    Note over Client, AuthServer: GIAI ĐOẠN 4: KHI TOKEN HẾT HẠN (REFRESH)
+    Client->>AuthServer: 11. Gửi POST /token kèm Refresh Token (Request 4)
+    AuthServer-->>Client: 12. Trả về Access Token MỚI (Response 4)

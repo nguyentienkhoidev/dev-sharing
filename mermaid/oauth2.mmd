@@ -1,0 +1,15 @@
+sequenceDiagram
+    autonumber
+    actor User as TuNK (Resource Owner)
+    participant Client as app.diagrams.net (Client)
+    participant AuthServer as Google Auth Server
+    participant ResourceServer as Google Drive / Storage
+
+    User->>Client: 1. Bấm "Save to Google Drive"
+    Client->>AuthServer: 2. Chuyển hướng TuNK đến màn hình Login Google
+    User->>AuthServer: 3. Đăng nhập & Xác nhận cấp quyền (Consent: xem/sửa file)
+    AuthServer-->>Client: 4. Trả về mã cấp quyền (Authorization Code)
+    Client->>AuthServer: 5. Gửi Authorization Code đổi lấy Access Token
+    AuthServer-->>Client: 6. Cấp Access Token
+    Client->>ResourceServer: 7. Gửi Request + Access Token (lấy/lưu Microservice.drawio)
+    ResourceServer-->>Client: 8. Trả về kết quả lưu file thành công
