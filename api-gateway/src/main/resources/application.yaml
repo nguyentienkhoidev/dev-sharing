@@ -6,17 +6,17 @@ spring:
       server:
         webflux:
           routes:
-            - id: order-service
-              uri: lb://order-service
+            - id: credit-service
+              uri: lb://credit-service
               predicates:
-                - Path=/order/**
+                - Path=/credit/**
               filters:
-                - RewritePath=/order/(?<segment>.*), /$\{segment}
+                - RewritePath=/credit/(?<segment>.*), /$\{segment}
 
 server:
   port: 8888
 
-eureka:
+eureka: 
   client:
     fetch-registry: true
     register-with-eureka: true

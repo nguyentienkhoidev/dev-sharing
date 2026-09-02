@@ -1,10 +1,10 @@
-package com.dev.sharing.orderservice;
+package com.dev.sharing.creditservice;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class OrderServiceApplicationTests {
+class CreditServiceApplicationTests {
 
   @Test
   void contextLoads() {

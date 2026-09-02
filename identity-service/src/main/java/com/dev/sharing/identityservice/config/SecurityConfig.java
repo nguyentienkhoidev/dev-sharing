@@ -34,32 +34,41 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
+import org.springframework.web.cors.CorsConfiguration;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
+  private static KeyPair generateRsaKey() {
+    KeyPair keyPair;
+    try {
+      KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA");
+      keyPairGenerator.initialize(2048);
+      keyPair = keyPairGenerator.generateKeyPair();
+    } catch (Exception ex) {
+      throw new IllegalStateException(ex);
+    }
+    return keyPair;
+  }
 
   @Bean
   @Order(1)
   public SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http)
       throws Exception {
     http
+        .cors(Customizer.withDefaults())
         .oauth2AuthorizationServer((authorizationServer) -> {
           http.securityMatcher(authorizationServer.getEndpointsMatcher());
-
           authorizationServer
               .oidc(Customizer.withDefaults());
         })
-        .authorizeHttpRequests((authorize) ->
-            authorize
-                .anyRequest().authenticated()
-        )
+        .authorizeHttpRequests((authorize) -> authorize
+            .anyRequest().authenticated())
         .exceptionHandling((exceptions) -> exceptions
             .defaultAuthenticationEntryPointFor(
                 new LoginUrlAuthenticationEntryPoint("/login"),
-                new MediaTypeRequestMatcher(MediaType.TEXT_HTML)
-            )
-        );
+                new MediaTypeRequestMatcher(MediaType.TEXT_HTML)));
 
     return http.build();
   }
@@ -69,39 +78,60 @@ public class SecurityConfig {
   public SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http)
       throws Exception {
     http
+        .cors(Customizer.withDefaults())
         .authorizeHttpRequests((authorize) -> authorize
-            .anyRequest().authenticated()
-        )
-        // Form login handles the redirect to the login page from the
-        // authorization server filter chain
+            .requestMatchers(
+                "/v3/api-docs/**",
+                "/swagger-ui/**",
+                "/swagger-ui.html")
+            .permitAll()
+            .anyRequest().authenticated())
         .formLogin(Customizer.withDefaults());
 
     return http.build();
   }
 
   @Bean
+  public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource() {
+    CorsConfiguration corsConfiguration = new CorsConfiguration();
+    // Cho phép các domain của Swagger UI / Client
+    corsConfiguration.addAllowedOriginPattern("*");
+    corsConfiguration.addAllowedHeader("*");
+    corsConfiguration.addAllowedMethod("*");
+    corsConfiguration.setAllowCredentials(true);
+
+    org.springframework.web.cors.UrlBasedCorsConfigurationSource source = new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/**", corsConfiguration);
+    return source;
+  }
+
+  @Bean
   public UserDetailsService userDetailsService() {
-    UserDetails userDetails = User.withUsername("user") // Thay withDefaultPasswordEncoder bằng withUsername
+    UserDetails userDetails = User.withUsername(
+        "user") // Thay withDefaultPasswordEncoder bằng withUsername
         .password("{noop}password") // Thêm {noop} vào trước password
         .roles("USER")
         .build();
     return new InMemoryUserDetailsManager(userDetails);
   }
 
-
   @Bean
   public RegisteredClientRepository registeredClientRepository() {
     RegisteredClient oidcClient = RegisteredClient.withId(UUID.randomUUID().toString())
         .clientId("oidc-client")
-        .clientSecret("{noop}secret")
-        .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+        // .clientSecret("{noop}secret")
+//        .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+        .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
         .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
         .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
-        .redirectUri("http://127.0.0.1:8080/login/oauth2/code/oidc-client")
-        .postLogoutRedirectUri("http://127.0.0.1:8080/")
+        .redirectUri("http://localhost:8080/swagger/oauth2-redirect.html")
+        .redirectUri("http://localhost:8080/oauth2-redirect.html")
+        .redirectUri("http://localhost:8002/swagger-ui/oauth2-redirect.html")
         .scope(OidcScopes.OPENID)
         .scope(OidcScopes.PROFILE)
-        .clientSettings(ClientSettings.builder().requireAuthorizationConsent(true).requireProofKey(false).build())
+        .clientSettings(
+            ClientSettings.builder().requireAuthorizationConsent(false).requireProofKey(true)
+                .build())
         .build();
 
     return new InMemoryRegisteredClientRepository(oidcClient);
@@ -118,18 +148,6 @@ public class SecurityConfig {
         .build();
     JWKSet jwkSet = new JWKSet(rsaKey);
     return new ImmutableJWKSet<>(jwkSet);
-  }
-
-  private static KeyPair generateRsaKey() {
-    KeyPair keyPair;
-    try {
-      KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA");
-      keyPairGenerator.initialize(2048);
-      keyPair = keyPairGenerator.generateKeyPair();
-    } catch (Exception ex) {
-      throw new IllegalStateException(ex);
-    }
-    return keyPair;
   }
 
   @Bean

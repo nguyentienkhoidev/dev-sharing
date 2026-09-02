@@ -1,0 +1,17 @@
+sequenceDiagram
+    autonumber
+    actor User as Người dùng
+    participant App as Client (SPA / Mobile)
+    participant AuthServer as Identity Service (Port 8001)
+
+    Note over App: 1. Tạo chuỗi bí mật code_verifier<br/>2. Tính code_challenge = SHA256(verifier)
+
+    App->>AuthServer: Bước 1: Mở /oauth2/authorize?client_id=...&code_challenge=XYZ&code_challenge_method=S256
+    User->>AuthServer: Đăng nhập user/password
+    AuthServer-->>App: Trả về authorization_code (Lưu lại code_challenge XYZ trong DB/Memory)
+
+    Note over App: Bước 2: Đổi token (Không cần client_secret)
+    App->>AuthServer: POST /oauth2/token (kèm authorization_code + code_verifier gốc)
+    
+    Note over AuthServer: Server băm SHA256(code_verifier gửi lên)<br/>Nếu == code_challenge XYZ ban đầu -> Hợp lệ!
+    AuthServer-->>App: Cấp Access Token + Refresh Token

@@ -6,4 +6,4 @@ Microservices System with Spring Boot, Spring Cloud, Spring Security & OAuth2 Au
 - `discovery-server`: Netflix Eureka Server
 - `identity-service`: OAuth2 Authorization Server (OIDC, JWT, RSA)
 - `api-gateway`: Spring Cloud Gateway
-- `order-service`: Order Microservice (Resource Server)
+- `credit-service`: Credit Microservice (Resource Server)
