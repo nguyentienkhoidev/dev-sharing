@@ -1,0 +1,5 @@
+api-docs:
+  oauth2:
+    authorization-url: ${API_DOCS_OAUTH2_AUTH_URL}
+    token-url: ${API_DOCS_OAUTH2_TOKEN_URL}
+  server: ${API_DOCS_SERVER}

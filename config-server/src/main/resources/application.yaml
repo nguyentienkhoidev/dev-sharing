@@ -1,0 +1,12 @@
+server:
+  port: 6969
+spring:
+  application:
+    name: config-server
+  profiles:
+    include: native
+  cloud:
+    config:
+      server:
+        native:
+          search-locations: file:/Users/khoinguyen/Documents/COURSES/Khoa_Hoc_Microservice/dev-sharing/config-server/configs
