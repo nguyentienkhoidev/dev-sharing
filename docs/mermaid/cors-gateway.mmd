@@ -1,0 +1,15 @@
+sequenceDiagram
+    autonumber
+    actor Browser as Trình duyệt (Swagger :8080)
+    participant Gateway as API Gateway (:8888)
+    participant Service as Content Service (:8003)
+
+    Browser->>Gateway: Gửi GET /content/api/v1/contents (Origin: :8080)
+    Gateway->>Service: Forward request tới Service (mang theo Origin: :8080)
+    
+    Note over Service: Service cũng bật CORS!<br/>Thấy Origin :8080 liền gắn:<br/>Access-Control-Allow-Origin: *
+    Service-->>Gateway: Trả response kèm [Access-Control-Allow-Origin: *]
+    
+    Note over Gateway: Gateway cũng có CorsWebFilter!<br/>Lại gắn thêm lần nữa:<br/>Access-Control-Allow-Origin: :8080
+    
+    Gateway-->>Browser: Trả response có 2 HEADER CORS!
